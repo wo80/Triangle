@@ -2277,6 +2277,7 @@ enum locateresult preciselocate(mesh *m, behavior *b,
                                 vertex searchpoint, struct otri *searchtri,
                                 int stopatsubsegment)
 {
+  long count = 0;
   struct otri backtracktri;
   struct osub checkedge;
   vertex forg, fdest, fapex;
@@ -2359,7 +2360,16 @@ enum locateresult preciselocate(mesh *m, behavior *b,
       return OUTSIDE;
     }
 
+    /* Each step of the walk moves to a different triangle, so a walk that */
+    /*   has taken more steps than there are triangles is going in circles */
+    /*   Anything short of that is a legitimate walk across a large mesh.  */
+    if ( count > m->triangles.items )
+    {
+      return OUTSIDE;
+    }
+
     apex(*searchtri, fapex);
+    count++;
   }
 }
 
