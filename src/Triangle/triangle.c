@@ -5784,7 +5784,13 @@ enum finddirectionresult finddirection(mesh *m, behavior *b,
       rightflag = 0;
     }
   }
-  while (leftflag) {
+  /* Each turn moves to a different triangle around `startvertex', so more */
+  /*   turns than there are triangles is going in circles.  A vertex at the */
+  /*   end of a long row of collinear vertices can legitimately have a fan  */
+  /*   of thousands of triangles around it.                                 */
+  long maxtries = m->triangles.items;
+  long tries = 0;
+  while (leftflag && tries < maxtries) {
     /* Turn left until satisfied. */
     onextself(*searchtri);
     if (searchtri->tri == m->dummytri) {
@@ -5797,8 +5803,9 @@ enum finddirectionresult finddirection(mesh *m, behavior *b,
     rightccw = leftccw;
     leftccw = tri_counterclockwise( m, b, searchpoint, startvertex, leftvertex );
     leftflag = leftccw > 0.0;
+    tries++;
   }
-  while (rightflag) {
+  while (rightflag && tries < maxtries) {
     /* Turn right until satisfied. */
     oprevself(*searchtri);
     if (searchtri->tri == m->dummytri) {
@@ -5811,6 +5818,12 @@ enum finddirectionresult finddirection(mesh *m, behavior *b,
     leftccw = rightccw;
     rightccw = tri_counterclockwise( m, b, startvertex, searchpoint, rightvertex );
     rightflag = rightccw > 0.0;
+    tries++;
+  }
+  if ( tries >= maxtries )
+  {
+    *status = TRI_FIND_DIRECTION;
+    return WITHIN;
   }
   if (leftccw == 0.0) {
     return LEFTCOLLINEAR;
