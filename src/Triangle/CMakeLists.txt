@@ -81,3 +81,7 @@ install(
    DESTINATION include
    COMPONENT Devel
    )
+export( TARGETS triangle triangle-api
+   FILE "${PROJECT_BINARY_DIR}/Triangle/TriangleTargets.cmake"
+   NAMESPACE Triangle::
+   )
