@@ -1,3 +1,22 @@
+# set compiler flag to use strict fp model for given target
+macro(triangle_set_fpstrict target)
+   if ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang")
+      set_target_properties( ${target} PROPERTIES COMPILE_FLAGS "-ffp-model=strict")
+   elseif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "AppleClang")
+      set_target_properties( ${target} PROPERTIES COMPILE_FLAGS "-ffp-model=strict")
+   elseif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU")
+      set_target_properties( ${target} PROPERTIES COMPILE_FLAGS "-frounding-math -fsignaling-nans")
+   elseif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Intel")
+      if (WIN32)
+         set_target_properties( ${target} PROPERTIES COMPILE_FLAGS "-fp:strict")
+      else()
+         set_target_properties( ${target} PROPERTIES COMPILE_FLAGS "-fp-model=strict")
+      endif()
+   elseif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "MSVC")
+      set_target_properties( ${target} PROPERTIES COMPILE_FLAGS "-fp:strict")
+   endif()
+endmacro()
+
 # triangle is the legacy interface:
 add_library(triangle STATIC
    acute.c
@@ -13,35 +32,17 @@ set_target_properties(triangle
    CXX_VISIBILITY_PRESET hidden
    POSITION_INDEPENDENT_CODE TRUE
    )
-
-if ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang")
-    set_target_properties( triangle PROPERTIES COMPILE_FLAGS "-ffp-model=strict")
-elseif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "AppleClang")
-        set_target_properties( triangle PROPERTIES COMPILE_FLAGS "-ffp-model=strict")
-elseif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU")
-    set_target_properties( triangle PROPERTIES COMPILE_FLAGS "-frounding-math -fsignaling-nans")
-elseif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Intel")
-    if (WIN32)
-        set_target_properties( triangle PROPERTIES COMPILE_FLAGS "-fp:strict")
-    else()
-        set_target_properties( triangle PROPERTIES COMPILE_FLAGS "-fp-model=strict")
-    endif()
-elseif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "MSVC")
-    set_target_properties( triangle PROPERTIES COMPILE_FLAGS "-fp:strict")
-else()
-    message("Compiler not recognized")
-    message(${CMAKE_CXX_COMPILER_ID})
-endif()
+triangle_set_fpstrict(triangle)
 
 target_link_libraries(triangle PRIVATE -lm)
 target_include_directories(triangle
    PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}> $<INSTALL_INTERFACE:include>
-	PRIVATE private
+   PRIVATE private
    )
 
 if(NOT TRIANGLE_ENABLE_ACUTE)
    message(STATUS "Building without aCute...")
-	target_compile_options(triangle PUBLIC -DNO_ACUTE)
+   target_compile_options(triangle PUBLIC -DNO_ACUTE)
 else()
    message(STATUS "Building with aCute...")
 endif()
@@ -56,34 +57,17 @@ add_library(triangle-api
    )
 add_library(Triangle::triangle-api ALIAS triangle-api)
 
-if ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang")
-    set_target_properties( triangle-api PROPERTIES COMPILE_FLAGS "-ffp-model=strict")
-elseif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "AppleClang")
-    set_target_properties( triangle-api PROPERTIES COMPILE_FLAGS "-ffp-model=strict")
-elseif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU")
-    set_target_properties( triangle-api PROPERTIES COMPILE_FLAGS "-frounding-math -fsignaling-nans")
-elseif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Intel")
-    if (WIN32)
-        set_target_properties( triangle-api PROPERTIES COMPILE_FLAGS "-fp:strict")
-    else()
-        set_target_properties( triangle-api PROPERTIES COMPILE_FLAGS "-fp-model=strict")
-    endif()
-elseif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "MSVC")
-    set_target_properties( triangle-api PROPERTIES COMPILE_FLAGS "-fp:strict")
-else()
-    message("Compiler not recognized")
-    message(${CMAKE_CXX_COMPILER_ID})
-endif()
+triangle_set_fpstrict(triangle-api)
 
 target_link_libraries(triangle-api
-	PUBLIC
+   PUBLIC
    Triangle::triangle
    )
 target_include_directories(triangle-api
    PUBLIC
    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}> $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
    $<INSTALL_INTERFACE:include>
-	PRIVATE private
+   PRIVATE private
    )
 
 set_property(TARGET triangle-api PROPERTY VERSION ${Triangle_VERSION})
@@ -106,13 +90,13 @@ install(
 
 install(
    FILES
-	# triangle
-	#acute.h
+   # triangle
+   #acute.h
    #eps_writer.h
    #predicates.h
    triangle_config.h
    triangle.h
-	# triangle-api
+   # triangle-api
    triangle_api.h
    ${CMAKE_CURRENT_BINARY_DIR}/triangle_version.h
    ${CMAKE_CURRENT_BINARY_DIR}/triangle_export.h
