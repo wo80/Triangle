@@ -36,6 +36,7 @@
 #define TRI_SEG_SCOUT (-8)
 #define TRI_FILE_OPEN (-9)
 #define TRI_FILE_READ (-10)
+#define TRI_CYCLE (-11)
 #define TRI_NULL (-20)
 
 /* Set correct size for pointer alignment calculations */
