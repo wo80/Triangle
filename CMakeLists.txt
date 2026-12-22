@@ -9,11 +9,32 @@ set(Triangle_VERSION_PATCH 0)
 set(Triangle_VERSION 1.7.0)
 
 option(TRIANGLE_ENABLE_ACUTE "Enable the aCute extension." ON)
+option(TRIANGLE_RENAME_PREDICATES "Rename predicates in case of name conflicts with other libraries (requires git)." OFF)
 option(BUILD_SHARED_LIBS "Build libraries as shared libraries." ON)
 option(BUILD_TESTING "Enable unit tests." ON)
+
+if(TRIANGLE_RENAME_PREDICATES)
+   find_package(Git)
+   if(Git_FOUND)
+     execute_process(
+       COMMAND ${GIT_EXECUTABLE} am --quiet "patches/0001-predicates-naming-conflicts.patch"
+       WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+       RESULT_VARIABLE result
+       ERROR_QUIET
+       OUTPUT_STRIP_TRAILING_WHITESPACE
+     )
+     if(result EQUAL 0)
+       message(STATUS "Applying patch 0001: SUCCESS")
+     else()
+       message(SEND_ERROR "Applying patch 0001: FAILED")
+     endif()
+   endif()
+endif()
+
 if(BUILD_TESTING)
    enable_testing()
 endif()
+
 option(BUILD_EXAMPLES "Enable examples." ON)
 if(BUILD_EXAMPLES)
    add_subdirectory(src/examples)
